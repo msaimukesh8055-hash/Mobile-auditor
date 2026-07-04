@@ -1,0 +1,85 @@
+# =============================================================================
+# YouTube Ledger — main configuration (NO SECRETS HERE; secrets live in .env)
+# =============================================================================
+
+paths:
+  database: "data/ledger.sqlite"     # SQLite: enrichment cache + daily aggregates
+  output_dir: "output"               # daily markdown reports land here
+
+# -----------------------------------------------------------------------------
+# 1) SCRAPER
+# -----------------------------------------------------------------------------
+scraper:
+  history_url: "https://www.youtube.com/feed/history"
+
+  # Persistent browser profile directory. Tradeoff:
+  #   - A DEDICATED dir (default below) is safe & stable; you log in ONCE.
+  #   - Pointing at your REAL Chrome profile means you're already logged in, BUT
+  #     Chrome must be fully closed or the profile is locked/can corrupt.
+  # To use your real profile instead, set e.g.:
+  #   "C:/Users/<you>/AppData/Local/Google/Chrome/User Data"
+  profile_dir: ".playwright-profile"
+
+  # Use your installed Chrome (channel) rather than Playwright's bundled Chromium,
+  # so Google is less likely to flag the login as suspicious.
+  browser_channel: "chrome"          # "chrome" | "msedge" | "" (bundled chromium)
+  headless: false                    # keep visible: YouTube trusts real windows more
+
+  # Only keep entries under these date-section headers (as YouTube labels them).
+  # "Today" is what nightly runs care about; add "Yesterday" for catch-up runs.
+  target_sections: ["Today"]
+
+  max_scrolls: 40                    # safety cap on scroll loops
+  scroll_pause_ms: 900               # wait after each scroll for lazy-load
+  nav_timeout_ms: 30000
+
+# -----------------------------------------------------------------------------
+# 2) ENRICHER (YouTube Data API v3)
+# -----------------------------------------------------------------------------
+enricher:
+  batch_size: 50                     # API allows up to 50 ids per videos.list call
+  cache_ttl_days: 30                 # re-fetch metadata only if older than this
+  request_timeout_s: 20
+
+# -----------------------------------------------------------------------------
+# 3) CLASSIFIER (Anthropic claude-haiku, one call per day)
+# -----------------------------------------------------------------------------
+classifier:
+  model: "claude-haiku-4-5-20251001"
+  max_tokens: 4000
+  temperature: 0
+  # Pricing (USD per 1M tokens) — used only for the cost line in the log/report.
+  price_per_mtok_input: 1.00
+  price_per_mtok_output: 5.00
+
+  rubric:
+    USEFUL:
+      - "AI / ML / data science"
+      - "Product management"
+      - "Career or interview preparation"
+      - "Investing / personal finance"
+      - "Automotive engineering or educational car reviews"
+    JUNK:
+      - "Shorts-style entertainment"
+      - "Reaction videos"
+      - "Drama / gossip"
+      - "Clickbait"
+      - "Meme content"
+    NEUTRAL:
+      - "Anything that fits neither USEFUL nor JUNK"
+
+# -----------------------------------------------------------------------------
+# 4) TIME ESTIMATOR
+# -----------------------------------------------------------------------------
+estimator:
+  session_gap_minutes: 30            # gap > this starts a new watch session
+  # If we have no clock timestamps (YouTube's history DOM omits them), fall back
+  # to summing durations with this cap on assumed % watched per video.
+  assumed_watch_fraction: 1.0
+
+# -----------------------------------------------------------------------------
+# 5) REPORT
+# -----------------------------------------------------------------------------
+report:
+  trend_days: 7                      # rolling window for "vs your average"
+  top_junk_channels: 3

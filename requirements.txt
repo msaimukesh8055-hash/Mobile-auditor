@@ -1,0 +1,6 @@
+# YouTube Ledger — dependencies
+playwright>=1.45          # SCRAPER: browser automation w/ persistent Chrome profile
+PyYAML>=6.0               # config.yaml + selectors.yaml
+python-dotenv>=1.0        # load secrets from .env
+requests>=2.31            # ENRICHER: YouTube Data API v3 (raw REST, no heavy client)
+anthropic>=0.40           # CLASSIFIER: claude-haiku calls

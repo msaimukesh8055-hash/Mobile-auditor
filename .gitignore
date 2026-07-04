@@ -1,0 +1,28 @@
+# Secrets — NEVER commit
+.env
+
+# Local SQLite database (cache + aggregates)
+*.sqlite
+*.sqlite3
+*.db
+data/
+
+# Playwright browser profile (contains your logged-in session/cookies)
+.playwright-profile/
+
+# Generated reports
+output/*.md
+!output/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,44 @@
+# =============================================================================
+# SCRAPER SELECTORS — the fragile part. When YouTube changes its markup and the
+# scraper reports "0 videos" or "selectors failed", fix THIS file only.
+#
+# HOW TO FIX (see CLAUDE.md for the full walkthrough):
+#   1. Open https://www.youtube.com/feed/history in Chrome, press F12.
+#   2. Right-click a video row -> Inspect. Find the repeating element that wraps
+#      one video (currently <ytd-video-renderer>). Update `video_item`.
+#   3. Inside it, find the title link, channel link, and thumbnail link and
+#      update `title`, `channel`, `link`.
+#   4. Date headers ("Today"/"Yesterday") live in section renderers; update
+#      `section` / `section_title` if grouping markup changes.
+#   5. Re-run: python -m src.scraper  (it prints what it found).
+#
+# Selectors are plain CSS (querySelector/querySelectorAll semantics).
+# =============================================================================
+
+# Wall / verification detection — if ANY of these match, we assume we're not
+# logged in and exit gracefully instead of scraping garbage.
+login_walls:
+  - "a[href*='accounts.google.com/ServiceLogin']"
+  - "ytd-consent-bump-v2-lightbox"          # cookie/consent interstitial
+  - "#error-page"                           # generic YT error page
+  - "yt-formatted-string:has-text('Sign in')"
+
+# Signal that the history feed actually rendered (waited for before scraping).
+history_ready: "ytd-section-list-renderer, ytd-item-section-renderer"
+
+# One dated group of videos, e.g. the "Today" block.
+section: "ytd-item-section-renderer"
+# The date label inside a section header ("Today", "Yesterday", "Jul 3, 2026").
+section_title: "#title.ytd-item-section-renderer"
+
+# The repeating element wrapping a single watched video within a section.
+video_item: "ytd-video-renderer"
+
+# Fields extracted from within each `video_item`:
+fields:
+  # Title text + the /watch?v= or /shorts/ href both come from this anchor.
+  link: "a#video-title, a#video-title-link"
+  title: "#video-title, #video-title-link"
+  channel: "ytd-channel-name #text a, ytd-channel-name a"
+  # A Short is detected by an /shorts/ href OR an overlay badge; either suffices.
+  shorts_badge: "[overlay-style='SHORTS'], badge-shape[aria-label='Shorts'], .badge-style-type-simple"
